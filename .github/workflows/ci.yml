@@ -1,0 +1,154 @@
+name: KP Auction Realty CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+    paths-ignore:
+      - 'backend/db.sqlite3'
+      - '**.md'
+      - '.agents/**'
+  pull_request:
+    branches: [ "main" ]
+    paths-ignore:
+      - 'backend/db.sqlite3'
+      - '**.md'
+      - '.agents/**'
+  schedule:
+    # Weekly smoke check on Sunday 07:30 IST (02:00 UTC) instead of daily to preserve Actions minutes.
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+jobs:
+  test-and-verify:
+    name: Run Tests & Data Integrity
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Django System Check
+        run: |
+          cd backend
+          python manage.py check
+
+      - name: Run Database Migrations
+        run: |
+          cd backend
+          python manage.py migrate --noinput
+
+      - name: Verify Property Loading & GIS Ingestion
+        run: |
+          cd backend
+          python manage.py load_properties
+
+      - name: Run Full Test Suite (AI Advisor, Scenarios & User Journeys)
+        run: |
+          cd backend
+          python manage.py test
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Frontend Rendering Tests (escaping, markdown, chat)
+        run: node --test frontend/tests
+
+      - name: Browser E2E Tests (chat XSS, admin #/admin routing)
+        run: |
+          npm ci --prefix frontend
+          (cd backend && python manage.py runserver 127.0.0.1:8001 --noreload > ../runserver.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8001/ > /dev/null && break; sleep 1; done
+          E2E_BASE_URL=http://127.0.0.1:8001 CHROME_PATH="$(command -v google-chrome)" node --test --test-concurrency=1 frontend/tests/e2e
+
+      - name: Verify Frontend & Public Assets Integrity
+        run: |
+          test -f frontend/public/index.html || exit 1
+          test -f frontend/public/kp_logo.png || exit 1
+          test -f backend/db.sqlite3 || exit 1
+          echo "All core assets and data catalogs verified!"
+
+      - name: Send Failure Alert Email
+        if: failure()
+        run: python scripts/send_workflow_failure_alert.py
+        env:
+          EMAIL_HOST: smtp.gmail.com
+          EMAIL_PORT: 587
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+          ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL || secrets.EMAIL_HOST_USER || 'nirmalpopatpre@gmail.com' }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          JOB_NAME: ${{ github.job }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  live-source-smoke:
+    name: Live Sources - Scrape One Property Per Portal
+    # Run only on weekly schedule or manual dispatch (not every code push) to save Actions minutes.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Scrape and verify one live property from every source
+        env:
+          LIVE_SCRAPER_TESTS: "1"
+        run: |
+          cd backend
+          python manage.py test auctions.tests.daily_scraper.test_live_one_property_per_source -v 2
+
+      - name: Send Failure Alert Email
+        if: failure()
+        run: python scripts/send_workflow_failure_alert.py
+        env:
+          EMAIL_HOST: smtp.gmail.com
+          EMAIL_PORT: 587
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+          ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL || secrets.EMAIL_HOST_USER || 'nirmalpopatpre@gmail.com' }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          JOB_NAME: ${{ github.job }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  deploy:
+    name: Automated Cloud Deployment
+    needs: test-and-verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Deploy Hook (Optional)
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOOK_URL" ]; then
+            echo "Triggering cloud deploy webhook..."
+            curl -s -X POST "$DEPLOY_HOOK_URL"
+            echo "Deployment triggered successfully!"
+          else
+            echo "DEPLOY_HOOK_URL secret not set. Skipping cloud deploy webhook."
+          fi

@@ -1,0 +1,255 @@
+{
+  "timestamp": "2026-10-27T09:07:56Z",
+  "target": "http://localhost:8001",
+  "endpoint_benchmarks": [
+    {
+      "name": "GET / (Frontend index.html)",
+      "requests": 200,
+      "success": 200,
+      "error_rate_pct": 0.0,
+      "rps": 439.82,
+      "throughput_mb_s": 279.33,
+      "min_ms": 5.54,
+      "avg_ms": 37.95,
+      "p50_ms": 39.29,
+      "p90_ms": 49.7,
+      "p95_ms": 59.26,
+      "p99_ms": 107.36,
+      "max_ms": 114.38,
+      "statuses": {
+        "200": 200
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "GET /api/v1/health (DB Health & Readiness)",
+      "requests": 200,
+      "success": 200,
+      "error_rate_pct": 0.0,
+      "rps": 442.13,
+      "throughput_mb_s": 0.23,
+      "min_ms": 4.63,
+      "avg_ms": 36.42,
+      "p50_ms": 33.58,
+      "p90_ms": 50.24,
+      "p95_ms": 82.31,
+      "p99_ms": 133.12,
+      "max_ms": 149.9,
+      "statuses": {
+        "200": 200
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "GET /api/v1/meta (Facet Counts - RAM Cache)",
+      "requests": 300,
+      "success": 300,
+      "error_rate_pct": 0.0,
+      "rps": 377.07,
+      "throughput_mb_s": 5.44,
+      "min_ms": 5.74,
+      "avg_ms": 47.13,
+      "p50_ms": 46.0,
+      "p90_ms": 59.3,
+      "p95_ms": 66.65,
+      "p99_ms": 172.4,
+      "max_ms": 211.62,
+      "statuses": {
+        "200": 300
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "GET /api/properties (Catalog + AES-GCM Shield)",
+      "requests": 200,
+      "success": 200,
+      "error_rate_pct": 0.0,
+      "rps": 12.66,
+      "throughput_mb_s": 31.14,
+      "min_ms": 57.64,
+      "avg_ms": 1424.52,
+      "p50_ms": 1354.32,
+      "p90_ms": 2383.15,
+      "p95_ms": 2658.22,
+      "p99_ms": 4761.6,
+      "max_ms": 4782.9,
+      "statuses": {
+        "200": 200
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "GET /api/v1/properties?category=residential&limit=12",
+      "requests": 200,
+      "success": 200,
+      "error_rate_pct": 0.0,
+      "rps": 157.07,
+      "throughput_mb_s": 11.99,
+      "min_ms": 18.56,
+      "avg_ms": 113.43,
+      "p50_ms": 85.35,
+      "p90_ms": 226.01,
+      "p95_ms": 454.98,
+      "p99_ms": 584.2,
+      "max_ms": 627.97,
+      "statuses": {
+        "200": 200
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "GET /api/v1/properties/<id> (Property Dossier)",
+      "requests": 200,
+      "success": 200,
+      "error_rate_pct": 0.0,
+      "rps": 283.36,
+      "throughput_mb_s": 6.49,
+      "min_ms": 9.21,
+      "avg_ms": 60.06,
+      "p50_ms": 57.06,
+      "p90_ms": 79.34,
+      "p95_ms": 108.2,
+      "p99_ms": 194.56,
+      "max_ms": 203.15,
+      "statuses": {
+        "200": 200
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "GET /api/v1/properties/<id>/tender-kit (PDF Gen)",
+      "requests": 60,
+      "success": 60,
+      "error_rate_pct": 0.0,
+      "rps": 407.23,
+      "throughput_mb_s": 2.78,
+      "min_ms": 2.89,
+      "avg_ms": 19.86,
+      "p50_ms": 18.69,
+      "p90_ms": 27.75,
+      "p95_ms": 29.94,
+      "p99_ms": 53.74,
+      "max_ms": 58.35,
+      "statuses": {
+        "200": 60
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "POST /api/v1/chat (AI SARFAESI Legal Advisor)",
+      "requests": 60,
+      "success": 60,
+      "error_rate_pct": 0.0,
+      "rps": 159.44,
+      "throughput_mb_s": 16.7,
+      "min_ms": 9.68,
+      "avg_ms": 49.62,
+      "p50_ms": 41.15,
+      "p90_ms": 67.95,
+      "p95_ms": 163.15,
+      "p99_ms": 188.37,
+      "max_ms": 213.06,
+      "statuses": {
+        "200": 60
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "POST /api/v1/user/activity (SQLite Write Stress)",
+      "requests": 100,
+      "success": 100,
+      "error_rate_pct": 0.0,
+      "rps": 105.33,
+      "throughput_mb_s": 0.01,
+      "min_ms": 22.3,
+      "avg_ms": 169.12,
+      "p50_ms": 175.33,
+      "p90_ms": 243.13,
+      "p95_ms": 264.22,
+      "p99_ms": 310.95,
+      "max_ms": 317.78,
+      "statuses": {
+        "200": 100
+      },
+      "sample_errors": {}
+    }
+  ],
+  "concurrency_ramp": [
+    {
+      "name": "10 Concurrent Users (5s)",
+      "requests": 310,
+      "success": 310,
+      "error_rate_pct": 0.0,
+      "rps": 60.21,
+      "throughput_mb_s": 35.87,
+      "min_ms": 7.58,
+      "avg_ms": 163.99,
+      "p50_ms": 108.86,
+      "p90_ms": 391.8,
+      "p95_ms": 605.41,
+      "p99_ms": 859.34,
+      "max_ms": 1235.28,
+      "statuses": {
+        "200": 310
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "25 Concurrent Users (5s)",
+      "requests": 135,
+      "success": 135,
+      "error_rate_pct": 0.0,
+      "rps": 24.1,
+      "throughput_mb_s": 14.65,
+      "min_ms": 15.73,
+      "avg_ms": 1010.95,
+      "p50_ms": 610.19,
+      "p90_ms": 2263.69,
+      "p95_ms": 3184.88,
+      "p99_ms": 5198.55,
+      "max_ms": 5518.24,
+      "statuses": {
+        "200": 135
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "50 Concurrent Users (5s)",
+      "requests": 219,
+      "success": 219,
+      "error_rate_pct": 0.0,
+      "rps": 35.96,
+      "throughput_mb_s": 21.11,
+      "min_ms": 8.84,
+      "avg_ms": 1289.65,
+      "p50_ms": 1074.28,
+      "p90_ms": 2661.47,
+      "p95_ms": 3385.3,
+      "p99_ms": 4682.87,
+      "max_ms": 4965.63,
+      "statuses": {
+        "200": 219
+      },
+      "sample_errors": {}
+    },
+    {
+      "name": "100 Concurrent Users (5s)",
+      "requests": 318,
+      "success": 318,
+      "error_rate_pct": 0.0,
+      "rps": 44.04,
+      "throughput_mb_s": 29.61,
+      "min_ms": 15.48,
+      "avg_ms": 1920.58,
+      "p50_ms": 1642.9,
+      "p90_ms": 4864.82,
+      "p95_ms": 5973.98,
+      "p99_ms": 6846.94,
+      "max_ms": 6973.83,
+      "statuses": {
+        "200": 318
+      },
+      "sample_errors": {}
+    }
+  ]
+}

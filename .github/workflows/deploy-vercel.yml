@@ -1,0 +1,114 @@
+name: 🚀 Deploy to Vercel (1-Click or Daily 4:00 AM IST)
+
+on:
+  schedule:
+    # Daily production deployment at 04:00 AM IST = 22:30 UTC
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 'Target Deployment Environment'
+        required: true
+        default: 'Production'
+        type: choice
+        options:
+          - 'Production'
+      reason:
+        description: 'Deployment Notes / Reason (Optional)'
+        required: false
+        default: 'Manual production deploy'
+
+jobs:
+  vercel-deploy:
+    name: 🚀 Deploy to Vercel Production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Trigger Vercel Deployment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL || secrets.VERCEL_DEPLOY_HOOK }}
+          TRIGGER_TYPE: ${{ github.event_name }}
+          INPUT_ENV: ${{ inputs.target_env || 'Production' }}
+          INPUT_REASON: ${{ inputs.reason || (github.event_name == 'schedule' && 'Automated Daily 4:00 AM IST Sync' || 'Manual 1-Click Deploy') }}
+        run: |
+          echo "=========================================================="
+          echo "🚀 KP AUCTION REALTY - VERCEL DEPLOYMENT PIPELINE"
+          echo "=========================================================="
+          echo "Trigger Source     : $TRIGGER_TYPE"
+          echo "Target Environment : $INPUT_ENV"
+          echo "Triggered by       : ${{ github.actor }}"
+          echo "Deployment Reason  : $INPUT_REASON"
+          echo "Commit SHA         : ${{ github.sha }}"
+          echo "Ref Name           : ${{ github.ref_name }}"
+          echo "Timestamp (IST)    : $(TZ=Asia/Kolkata date '+%Y-%m-%d %I:%M:%S %p %Z')"
+          echo "=========================================================="
+
+          # 1. Option A: Deploy via Vercel CLI using VERCEL_TOKEN (100% Free on Hobby Tier)
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "⚡ Deploying via Vercel CLI with VERCEL_TOKEN..."
+            npm install -g vercel@latest
+
+            # Check if IDs are true Vercel IDs (team_... / prj_...) or slugs/names
+            ORG_VAL="$VERCEL_ORG_ID"
+            PRJ_VAL="$VERCEL_PROJECT_ID"
+
+            if [[ "$ORG_VAL" == team_* || "$ORG_VAL" == user_* ]] && [[ "$PRJ_VAL" == prj_* ]]; then
+              echo "📁 Linking Vercel project with provided Org ID and Project ID..."
+              mkdir -p .vercel
+              echo "{\"orgId\":\"$ORG_VAL\",\"projectId\":\"$PRJ_VAL\"}" > .vercel/project.json
+            else
+              echo "ℹ️ Auto-linking via project name 'kp-auction-realty' and team 'tech-preet'..."
+              unset VERCEL_ORG_ID
+              unset VERCEL_PROJECT_ID
+              vercel link --yes --scope "${ORG_VAL:-tech-preet}" --project "${PRJ_VAL:-kp-auction-realty}" --token="$VERCEL_TOKEN" || \
+              vercel link --yes --project kp-auction-realty --token="$VERCEL_TOKEN" || true
+            fi
+
+            echo "🚀 Executing production deployment..."
+            vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+            echo "✅ SUCCESS: Production deployment deployed to Vercel via CLI!"
+            echo "Live URL: https://kp-auction-realty.vercel.app"
+            exit 0
+
+          # 2. Option B: Trigger via Vercel Deploy Hook (if configured)
+          elif [ -n "$DEPLOY_HOOK_URL" ]; then
+            echo "🔗 Triggering Vercel Deploy Hook..."
+            RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X POST "$DEPLOY_HOOK_URL")
+            BODY=$(echo "$RESPONSE" | sed -e '$d')
+            STATUS=$(echo "$RESPONSE" | tail -n1 | cut -d':' -f2)
+
+            echo "Response: $BODY"
+            if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 300 ]; then
+              echo "✅ SUCCESS: Vercel production build triggered successfully! (HTTP $STATUS)"
+              echo "Live URL: https://kp-auction-realty.vercel.app is now updating."
+              exit 0
+            else
+              echo "❌ ERROR: Vercel Deploy Hook returned HTTP $STATUS"
+              exit 1
+            fi
+
+          # 3. Neither configured: Show helpful error
+          else
+            echo "::error::VERCEL_TOKEN is missing in GitHub Secrets."
+            echo "Please ensure VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID are added under Repo Settings -> Secrets -> Actions."
+            exit 1
+          fi
+
+      - name: Send Failure Notification Email
+        if: failure()
+        run: python scripts/send_workflow_failure_alert.py || true
+        env:
+          EMAIL_HOST: smtp.gmail.com
+          EMAIL_PORT: 587
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+          ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL || secrets.EMAIL_HOST_USER || 'nirmalpopatpre@gmail.com' }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          JOB_NAME: ${{ github.job }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

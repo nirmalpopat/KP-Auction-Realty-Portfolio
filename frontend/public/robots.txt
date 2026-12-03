@@ -1,0 +1,42 @@
+User-agent: *
+Allow: /
+Disallow: /admin-portal
+Disallow: /api/v1/admin/
+Disallow: /#/admin
+
+# AI Search & LLM Crawlers (ChatGPT, Perplexity, Claude, Gemini, Copilot)
+User-agent: GPTBot
+Allow: /
+Disallow: /admin-portal
+Disallow: /api/v1/admin/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin-portal
+Disallow: /api/v1/admin/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin-portal
+Disallow: /api/v1/admin/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin-portal
+Disallow: /api/v1/admin/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin-portal
+Disallow: /api/v1/admin/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin-portal
+Disallow: /api/v1/admin/
+
+# Sitemaps & AI Index
+Sitemap: https://kp-auction-realty.vercel.app/sitemap.xml
+# LLMs context files for AI Search (Perplexity, ChatGPT, Claude, Gemini)
+# https://kp-auction-realty.vercel.app/llms.txt
+# https://kp-auction-realty.vercel.app/llms-full.txt

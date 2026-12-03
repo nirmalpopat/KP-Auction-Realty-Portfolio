@@ -1,0 +1,97 @@
+from django.urls import path
+from .views import (
+    HealthCheckView,
+    MetaView,
+    PropertyListView,
+    PropertyDetailView,
+    TenderKitDownloadView,
+    AIChatAdvisorView,
+    PropertyCompareAdvisorView,
+    LegacyPropertyListView,
+    BankImageCorsProxyView,
+    scrape_stream_view,
+    AuthSignUpView,
+    AuthLoginView,
+    AuthAdminLoginView,
+    AuthEmailSendOtpView,
+    AuthEmailVerifyOtpView,
+    AuthMeView,
+    UserPropertyListView,
+    UserPropertyToggleView,
+    UserActivityTrackView,
+    AdminUserListView,
+    AdminUserDetailView,
+    AdminAssignPropertyView,
+    AdminAutomationReportView,
+    AdminBankCoverageView,
+    HoneypotTrapView,
+)
+from .instagram.webhook_view import instagram_webhook
+
+urlpatterns = [
+    # REST API v1
+    path('api/v1/health', HealthCheckView.as_view(), name='api-v1-health'),
+    path('api/v1/health/', HealthCheckView.as_view(), name='api-v1-health-slash'),
+    path('api/v1/meta', MetaView.as_view(), name='api-v1-meta'),
+    path('api/v1/meta/', MetaView.as_view(), name='api-v1-meta-slash'),
+    path('api/v1/proxy-image', BankImageCorsProxyView.as_view(), name='api-v1-proxy-image'),
+    path('api/v1/proxy-image/', BankImageCorsProxyView.as_view(), name='api-v1-proxy-image-slash'),
+    path('api/v1/properties', PropertyListView.as_view(), name='api-v1-properties'),
+    path('api/v1/properties/', PropertyListView.as_view(), name='api-v1-properties-slash'),
+    path('api/v1/properties/<str:pk>/tender-kit', TenderKitDownloadView.as_view(), name='api-v1-property-tender-kit'),
+    path('api/v1/properties/<str:pk>/tender-kit/', TenderKitDownloadView.as_view(), name='api-v1-property-tender-kit-slash'),
+    path('api/v1/properties/<str:pk>', PropertyDetailView.as_view(), name='api-v1-property-detail'),
+    path('api/v1/properties/<str:pk>/', PropertyDetailView.as_view(), name='api-v1-property-detail-slash'),
+    path('api/v1/chat', AIChatAdvisorView.as_view(), name='api-v1-chat'),
+    path('api/v1/chat/', AIChatAdvisorView.as_view(), name='api-v1-chat-slash'),
+    path('api/v1/compare', PropertyCompareAdvisorView.as_view(), name='api-v1-compare'),
+    path('api/v1/compare/', PropertyCompareAdvisorView.as_view(), name='api-v1-compare-slash'),
+
+    # User Login / Sign-Up (Email OTP & legacy) & Per-User Portfolio ('My Properties')
+    path('api/v1/auth/email/send-otp', AuthEmailSendOtpView.as_view(), name='api-v1-auth-email-send-otp'),
+    path('api/v1/auth/email/send-otp/', AuthEmailSendOtpView.as_view(), name='api-v1-auth-email-send-otp-slash'),
+    path('api/v1/auth/email/verify-otp', AuthEmailVerifyOtpView.as_view(), name='api-v1-auth-email-verify-otp'),
+    path('api/v1/auth/email/verify-otp/', AuthEmailVerifyOtpView.as_view(), name='api-v1-auth-email-verify-otp-slash'),
+    path('api/v1/auth/signup', AuthSignUpView.as_view(), name='api-v1-auth-signup'),
+    path('api/v1/auth/signup/', AuthSignUpView.as_view(), name='api-v1-auth-signup-slash'),
+    path('api/v1/auth/login', AuthLoginView.as_view(), name='api-v1-auth-login'),
+    path('api/v1/auth/login/', AuthLoginView.as_view(), name='api-v1-auth-login-slash'),
+    path('api/v1/auth/admin-login', AuthAdminLoginView.as_view(), name='api-v1-auth-admin-login'),
+    path('api/v1/auth/admin-login/', AuthAdminLoginView.as_view(), name='api-v1-auth-admin-login-slash'),
+    path('api/v1/auth/me', AuthMeView.as_view(), name='api-v1-auth-me'),
+    path('api/v1/auth/me/', AuthMeView.as_view(), name='api-v1-auth-me-slash'),
+    path('api/v1/user/properties', UserPropertyListView.as_view(), name='api-v1-user-properties'),
+    path('api/v1/user/properties/', UserPropertyListView.as_view(), name='api-v1-user-properties-slash'),
+    path('api/v1/user/properties/toggle', UserPropertyToggleView.as_view(), name='api-v1-user-properties-toggle'),
+    path('api/v1/user/properties/toggle/', UserPropertyToggleView.as_view(), name='api-v1-user-properties-toggle-slash'),
+    path('api/v1/user/activity', UserActivityTrackView.as_view(), name='api-v1-user-activity'),
+    path('api/v1/user/activity/', UserActivityTrackView.as_view(), name='api-v1-user-activity-slash'),
+
+    # Admin User & Property Management Endpoints
+    path('api/v1/admin/users', AdminUserListView.as_view(), name='api-v1-admin-users'),
+    path('api/v1/admin/users/', AdminUserListView.as_view(), name='api-v1-admin-users-slash'),
+    path('api/v1/admin/users/<int:user_id>', AdminUserDetailView.as_view(), name='api-v1-admin-user-detail'),
+    path('api/v1/admin/users/<int:user_id>/', AdminUserDetailView.as_view(), name='api-v1-admin-user-detail-slash'),
+    path('api/v1/admin/users/<int:user_id>/assign-property', AdminAssignPropertyView.as_view(), name='api-v1-admin-assign-property'),
+    path('api/v1/admin/users/<int:user_id>/assign-property/', AdminAssignPropertyView.as_view(), name='api-v1-admin-assign-property-slash'),
+    path('api/v1/admin/automation', AdminAutomationReportView.as_view(), name='api-v1-admin-automation'),
+    path('api/v1/admin/automation/', AdminAutomationReportView.as_view(), name='api-v1-admin-automation-slash'),
+    path('api/v1/admin/bank-coverage', AdminBankCoverageView.as_view(), name='api-v1-admin-bank-coverage'),
+    path('api/v1/admin/bank-coverage/', AdminBankCoverageView.as_view(), name='api-v1-admin-bank-coverage-slash'),
+
+    # Instagram Webhook for Comments, Story Replies & DMs
+    path('api/v1/instagram/webhook', instagram_webhook, name='api-v1-instagram-webhook'),
+    path('api/v1/instagram/webhook/', instagram_webhook, name='api-v1-instagram-webhook-slash'),
+
+    # Security Honeypot Canary Trap (Instantly bans scrapers traversing all links)
+    path('api/v1/assets/internal-audit', HoneypotTrapView.as_view(), name='api-v1-honeypot'),
+    path('api/v1/assets/internal-audit/', HoneypotTrapView.as_view(), name='api-v1-honeypot-slash'),
+
+    # Backward compatibility v0 endpoints
+    path('api/properties', LegacyPropertyListView.as_view(), name='api-v0-properties'),
+    path('api/properties/', LegacyPropertyListView.as_view(), name='api-v0-properties-slash'),
+    path('api/chat', AIChatAdvisorView.as_view(), name='api-v0-chat'),
+    path('api/chat/', AIChatAdvisorView.as_view(), name='api-v0-chat-slash'),
+    path('api/scrape/stream', scrape_stream_view, name='api-scrape-stream'),
+    path('api/scrape/stream/', scrape_stream_view, name='api-scrape-stream-slash'),
+]

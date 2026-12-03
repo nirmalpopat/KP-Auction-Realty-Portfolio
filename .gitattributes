@@ -1,0 +1,9 @@
+# Prevent git from ever attempting 3-way line merges on binary databases and images
+*.sqlite3 binary
+*.sqlite binary
+*.db binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary

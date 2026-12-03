@@ -1,0 +1,34 @@
+{
+  "name": "bank-auction-frontend",
+  "version": "2.0.0",
+  "description": "Cross-Platform Web, Android & iOS Client for BankAuction.AI",
+  "main": "public/index.html",
+  "scripts": {
+    "dev": "echo \"Frontend assets served directly via Backend on port 8001 or static file server\"",
+    "cap:add:android": "npx @capacitor/cli add android",
+    "cap:add:ios": "npx @capacitor/cli add ios",
+    "cap:sync": "npx @capacitor/cli sync",
+    "cap:open:android": "npx @capacitor/cli open android",
+    "cap:open:ios": "npx @capacitor/cli open ios"
+  },
+  "keywords": [
+    "bank-auction",
+    "sarfaesi",
+    "real-estate",
+    "android",
+    "ios",
+    "pwa",
+    "capacitor"
+  ],
+  "author": "BankAuction.AI Core Team",
+  "license": "ISC",
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
+}

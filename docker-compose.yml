@@ -1,0 +1,50 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kp_auction_web
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      - DEBUG=False
+      - FLARESOLVERR_URL=http://flaresolverr:8191
+    volumes:
+      # Persist SQLite DB and media directly on the Oracle VM disk
+      - ./backend/db.sqlite3:/app/backend/db.sqlite3
+      - ./backend/media:/app/backend/media
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      - flaresolverr
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: kp_auction_flaresolverr
+    restart: unless-stopped
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Asia/Kolkata
+    ports:
+      - "127.0.0.1:8191:8191"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: kp_auction_caddy
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:
+  caddy_config:

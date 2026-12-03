@@ -1,0 +1,26 @@
+{
+  "appId": "com.kpauctionrealty.app",
+  "appName": "KP Auction Realty",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": [
+      "localhost:8001",
+      "10.0.2.2:8001",
+      "*"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#F8FAFC",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#F8FAFC"
+    }
+  }
+}

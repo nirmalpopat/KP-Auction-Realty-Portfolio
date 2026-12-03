@@ -1,0 +1,80 @@
+name: Baanknet Scrape (India Runner)
+
+# baanknet.com returns HTTP 403 to GitHub-hosted runners outside India.
+# This job runs on the Always Free Oracle Cloud Mumbai self-hosted runner labelled "india".
+
+on:
+  workflow_run:
+    workflows: ["Daily Auction Scrape"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: baanknet-india-scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape-baanknet:
+    name: Scrape baanknet from India and commit the catalog
+    runs-on: [self-hosted, india]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare Python environment
+        run: |
+          PY=python3
+          VENV_PY="$HOME/.kp-auction-venv/bin/python"
+          [ -x "$VENV_PY" ] || "$PY" -m venv "$HOME/.kp-auction-venv"
+          "$VENV_PY" -m pip install --quiet --upgrade pip
+          "$VENV_PY" -m pip install --quiet -r backend/requirements.txt
+          echo "VENV_PY=$VENV_PY" >> "$GITHUB_ENV"
+
+      - name: Scrape baanknet and push
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name || 'main' }}
+        run: |
+          git config user.name "KP Auction Realty"
+          git config user.email "nirmalpopatpre@gmail.com"
+          for attempt in 1 2 3; do
+            git fetch origin "$BRANCH"
+            git reset --hard "origin/$BRANCH"
+            rm -f backend/db.sqlite3-wal backend/db.sqlite3-shm
+            (cd backend && "$VENV_PY" manage.py run_daily_scraping_job --source baanknet)
+            "$VENV_PY" -c "import sqlite3; c = sqlite3.connect('backend/db.sqlite3'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.execute('PRAGMA journal_mode=DELETE'); c.close()"
+            git add backend/db.sqlite3
+            if git diff --cached --quiet; then
+              echo "Catalog unchanged; nothing to commit."
+              exit 0
+            fi
+            git commit -m "chore(data): baanknet scrape from India $(TZ=Asia/Kolkata date +%F) [skip vercel]"
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            echo "The catalog changed on $BRANCH while scraping (attempt $attempt); re-scraping on the latest copy."
+          done
+          exit 1
+
+      - name: Send Failure Alert Email
+        if: failure()
+        run: |
+          "${VENV_PY:-python3}" scripts/send_workflow_failure_alert.py
+        env:
+          EMAIL_HOST: smtp.gmail.com
+          EMAIL_PORT: 587
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+          ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL || secrets.EMAIL_HOST_USER || 'nirmalpopatpre@gmail.com' }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          JOB_NAME: ${{ github.job }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

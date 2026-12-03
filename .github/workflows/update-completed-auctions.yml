@@ -1,0 +1,83 @@
+name: Update Completed Auction Instagram Posts
+
+# Marks published Instagram posts as "Auction Completed" once their auction date/time has ended.
+# Runs once daily at 19:05 IST (13:35 UTC) right after Indian bank e-auction windows close.
+
+on:
+  schedule:
+    - cron: "35 13 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview expired posts without modifying DB or Instagram"
+        required: false
+        default: false
+        type: boolean
+      skip_instagram:
+        description: "Update DB status only (skip Meta Graph API calls)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-completed-auctions
+  cancel-in-progress: false
+
+jobs:
+  mark-completed:
+    name: Mark ended auction Instagram posts as completed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Apply Pending Database Migrations
+        working-directory: backend
+        run: python manage.py migrate --noinput
+
+      - name: Update Completed Auction Posts
+        working-directory: backend
+        env:
+          BANK_AUCTION_AUTO_META_TOKEN: ${{ secrets.BANK_AUCTION_AUTO_META_TOKEN }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ "${{ inputs.skip_instagram }}" = "true" ]; then
+            ARGS="$ARGS --skip-instagram"
+          fi
+          python manage.py update_completed_auctions $ARGS
+
+      - name: Fold SQLite WAL into db.sqlite3
+        if: inputs.dry_run != true
+        run: |
+          python -c "import sqlite3; c = sqlite3.connect('backend/db.sqlite3'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.execute('PRAGMA journal_mode=DELETE'); c.close()"
+
+      - name: Commit and Push Updated Database
+        if: inputs.dry_run != true
+        run: |
+          git config user.name "KP Auction Realty"
+          git config user.email "nirmalpopatpre@gmail.com"
+          git add backend/db.sqlite3
+          if git diff --cached --quiet; then
+            echo "No completed auction post changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(instagram): mark completed auction posts $(TZ=Asia/Kolkata date +%F) [skip vercel]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

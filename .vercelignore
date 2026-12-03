@@ -1,0 +1,41 @@
+# .vercelignore - Exclude heavy non-runtime assets from Vercel Serverless Function bundle
+# Keeps function deployment sizes minimal and preserves Function Storage quota
+
+# Heavy Media & Instagram Generated Assets (180MB+)
+backend/media/
+backend/media/**
+media/
+media/**
+
+# Documentation & Strategy Files (20MB+)
+docs/
+docs/**
+
+# Offline Automation Scripts (Scrapers, Instagram Cron, Token Scripts)
+scripts/
+scripts/**
+
+# Frontend Tests & Node Modules (55MB+)
+frontend/tests/
+frontend/tests/**
+frontend/node_modules/
+frontend/node_modules/**
+tests/
+tests/**
+
+# CI/CD Workflows & Git Internals
+.github/
+.github/**
+
+# Temporary, Cache, and Backup Files
+__pycache__/
+*/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.backup*
+*.local_backup*
+*.log
+*.tmp
+*.sqlite3-wal
+*.sqlite3-shm

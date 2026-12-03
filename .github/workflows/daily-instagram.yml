@@ -1,0 +1,151 @@
+name: Daily Instagram Automation
+
+on:
+  schedule:
+    # 4 Category-Balanced Safe Posting Windows (IST) spaced every 4 hours:
+    # Zero Meta spam risk and 50% lower GitHub Actions minute usage.
+    # 1) 08:30 AM IST (03:00 UTC) - Morning Commute & Breakfast Browsing
+    # 2) 12:30 PM IST (07:00 UTC) - Mid-Day Commercial & Investment Deals
+    # 3) 04:30 PM IST (11:00 UTC) - Afternoon High-Discount Deals
+    # 4) 08:30 PM IST (15:00 UTC) - Prime Time Residential & Budget Housing
+    - cron: "0 3 * * *"
+    - cron: "0 7 * * *"
+    - cron: "0 11 * * *"
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Number of new properties to publish'
+        required: false
+        default: '1'
+      category:
+        description: 'Content Category / Campaign Strategy'
+        required: false
+        default: '3day-cycle'
+        type: choice
+        options:
+          - 3day-cycle
+          - area-spotlight
+          - top-discount
+          - round-robin
+          - residential
+          - commercial
+          - industrial
+          - plot
+          - budget
+      locality:
+        description: 'Target area for area-spotlight (e.g. thaltej, gota, bopal, paldi, vastral)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run (test creative generation without posting)'
+        required: false
+        type: boolean
+        default: false
+      force:
+        description: 'Force post even if throttled by velocity guard'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-instagram
+  cancel-in-progress: false
+
+jobs:
+  publish-instagram:
+    name: Publish new properties to Instagram
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install System Fonts for Ultra-Crisp Typography
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-dejavu-core fonts-liberation || true
+
+      - name: Install Python Dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Run Instagram Daily Publishing Job
+        working-directory: backend
+        env:
+          BANK_AUCTION_AUTO_META_TOKEN: ${{ secrets.BANK_AUCTION_AUTO_META_TOKEN }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --dry-run"
+          elif [ -z "$BANK_AUCTION_AUTO_META_TOKEN" ]; then
+            echo "::error::BANK_AUCTION_AUTO_META_TOKEN secret is missing or empty in GitHub Secrets!"
+            exit 1
+          fi
+
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --force"
+          fi
+
+          LIMIT="${{ github.event.inputs.limit }}"
+          if [ -z "$LIMIT" ]; then
+            LIMIT="1"
+          fi
+
+          CATEGORY="${{ github.event.inputs.category }}"
+          if [ -n "$CATEGORY" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --category $CATEGORY"
+          else
+            EXTRA_ARGS="$EXTRA_ARGS --category 3day-cycle"
+          fi
+
+          LOCALITY="${{ github.event.inputs.locality }}"
+          if [ -n "$LOCALITY" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --locality $LOCALITY"
+          fi
+
+          echo "Executing: python manage.py post_daily_instagram --limit $LIMIT $EXTRA_ARGS"
+          python manage.py post_daily_instagram --limit "$LIMIT" $EXTRA_ARGS
+
+      - name: Fold the SQLite write-ahead log into db.sqlite3
+        if: always()
+        run: |
+          python -c "import sqlite3; c = sqlite3.connect('backend/db.sqlite3'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.execute('PRAGMA journal_mode=DELETE'); c.close()"
+
+      - name: Commit and push updated Instagram publication history
+        if: always()
+        run: |
+          git config user.name "KP Auction Realty"
+          git config user.email "nirmalpopatpre@gmail.com"
+          git add backend/db.sqlite3
+          if git diff --cached --quiet; then
+            echo "No database changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(instagram): record daily published properties $(TZ=Asia/Kolkata date +%F) [skip vercel]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Send Failure Alert Email
+        if: failure()
+        run: python scripts/send_workflow_failure_alert.py
+        env:
+          EMAIL_HOST: smtp.gmail.com
+          EMAIL_PORT: 587
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+          ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL || secrets.EMAIL_HOST_USER || 'nirmalpopatpre@gmail.com' }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          JOB_NAME: ${{ github.job }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

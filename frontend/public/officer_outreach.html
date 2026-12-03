@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nirmal's Bank Officer WhatsApp Outreach Dispatcher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --accent-green: #22c55e;
+      --accent-hover: #16a34a;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --sent-bg: #064e3b;
+      --sent-border: #059669;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding: 24px;
+      min-height: 100vh;
+    }
+    .header {
+      max-width: 1200px;
+      margin: 0 auto 24px auto;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--accent-green);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .stats-bar {
+      display: flex;
+      gap: 20px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .stat-box {
+      background: rgba(15, 23, 42, 0.6);
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      flex: 1;
+      min-width: 140px;
+    }
+    .stat-number {
+      font-size: 22px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .stat-number.sent {
+      color: var(--accent-green);
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .message-preview {
+      margin-top: 20px;
+      padding: 14px;
+      background: #090d16;
+      border-left: 4px solid var(--accent-green);
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .filters {
+      max-width: 1200px;
+      margin: 0 auto 20px auto;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-input, .select-filter {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+    }
+    .search-input:focus, .select-filter:focus {
+      border-color: #38bdf8;
+    }
+    .officers-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 16px;
+    }
+    .officer-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .officer-card:hover {
+      border-color: #475569;
+      transform: translateY(-2px);
+    }
+    .officer-card.status-sent {
+      border-color: var(--sent-border);
+      background: #0d281e;
+    }
+    .bank-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .officer-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+    .officer-phone {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .wa-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent-green);
+      color: #ffffff;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.2s;
+      border: none;
+      cursor: pointer;
+    }
+    .wa-btn:hover {
+      background: var(--accent-hover);
+    }
+    .toggle-sent-btn {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .toggle-sent-btn:hover {
+      color: var(--text-main);
+      border-color: #64748b;
+    }
+    .officer-card.status-sent .toggle-sent-btn {
+      color: var(--accent-green);
+      border-color: var(--sent-border);
+    }
+    .sent-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 11px;
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--accent-green);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+      display: none;
+    }
+    .officer-card.status-sent .sent-badge {
+      display: block;
+    }
+    .reset-link {
+      color: #f87171;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      margin-left: auto;
+    }
+    .reset-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title-row">
+      <h1>
+        <span>⚡ Bank Officer WhatsApp Outreach</span>
+        <span class="badge">Nirmal (+91 8200859223)</span>
+      </h1>
+      <button class="reset-link" onclick="resetAllSent()">Reset Sent Status</button>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-box">
+        <div class="stat-number" id="totalCount">88</div>
+        <div class="stat-label">Total Officers</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number sent" id="sentCount">0</div>
+        <div class="stat-label">Messages Dispatched</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" id="remainingCount">88</div>
+        <div class="stat-label">Remaining</div>
+      </div>
+    </div>
+
+    <details style="margin-top: 16px; cursor: pointer;">
+      <summary style="font-size: 13px; color: #38bdf8; font-weight: 600;">📋 View Ready Message Template (Click to expand)</summary>
+      <div class="message-preview" id="templateText">Respected Sir/Madam,
+
+Greetings of the day!
+
+My name is Nirmal, based in Ahmedabad.
+
+We work closely with active, verified investors and buyers looking to participate and bid in bank auction properties across Ahmedabad and Gujarat.
+
+We have ready clients with verified funds for residential, commercial, and industrial distressed assets.
+
+We would like to understand your branch's process to:
+1. Connect with your Stressed Assets Management (SAMB / Recovery) department as a sourcing partner / agency.
+2. Receive regular updates of upcoming e-auctions so we can bring serious bidders, maximize recovery, and prevent failed auctions.
+
+Could you please guide us on the contact person or procedure for agency empanelment?
+
+Warm regards,
+Nirmal
+📞 +91 8200859223
+📍 Ahmedabad, Gujarat</div>
+    </details>
+  </div>
+
+  <div class="filters">
+    <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search officer name, phone number, or bank..." oninput="renderCards()">
+    <select id="bankFilter" class="select-filter" onchange="renderCards()">
+      <option value="ALL">All Banks (88 numbers)</option>
+    </select>
+    <select id="statusFilter" class="select-filter" onchange="renderCards()">
+      <option value="ALL">All Status</option>
+      <option value="PENDING">Pending Only</option>
+      <option value="SENT">Sent</option>
+    </select>
+  </div>
+
+  <div class="officers-grid" id="officersGrid"></div>
+
+  <script>
+    const officers = [
+      // Bank of Baroda (31)
+      { bank: "Bank of Baroda", name: "Mr. Chouhan Dilip (Chief Manager / AO)", phone: "9978446543" },
+      { bank: "Bank of Baroda", name: "Kaushik Solanki (Authorised Officer)", phone: "8674946364" },
+      { bank: "Bank of Baroda", name: "Chavda Piyushbhai Milanbhai", phone: "9978440065" },
+      { bank: "Bank of Baroda", name: "Prakash Amit", phone: "9978446549" },
+      { bank: "Bank of Baroda", name: "Mr. Manoj Kumar Gupta (Chief Manager)", phone: "7654548319" },
+      { bank: "Bank of Baroda", name: "Mr. Manoj Kumar Gupta", phone: "8605148269" },
+      { bank: "Bank of Baroda", name: "Mr. Manoj Kumar Gupta", phone: "9023981730" },
+      { bank: "Bank of Baroda", name: "Mr. Manoj Kumar Gupta", phone: "9839462090" },
+      { bank: "Bank of Baroda", name: "Mr. Singh Rakesh Kumar", phone: "9408718824" },
+      { bank: "Bank of Baroda", name: "Mr. Nagawade Kiran Ramesh", phone: "9451183872" },
+      { bank: "Bank of Baroda", name: "Gaurav Shiv Prasanna", phone: "6357008857" },
+      { bank: "Bank of Baroda", name: "Abdul Khalik Chaudhary", phone: "7486013985" },
+      { bank: "Bank of Baroda", name: "Seema Kumari", phone: "7486032609" },
+      { bank: "Bank of Baroda", name: "Ashutosh Kumar Mishra", phone: "8291220220" },
+      { bank: "Bank of Baroda", name: "Ashutosh Kumar Mishra", phone: "9711393810" },
+      { bank: "Bank of Baroda", name: "Gourav Khandelwal", phone: "8657744538" },
+      { bank: "Bank of Baroda", name: "Narayan Sahani", phone: "9687639426" },
+      { bank: "Bank of Baroda", name: "Rakesh Kumar", phone: "9687672980" },
+      { bank: "Bank of Baroda", name: "BOB Stressed Assets Recovery Desk", phone: "9952024000" },
+      { bank: "Bank of Baroda", name: "BOB Recovery Branch Manager", phone: "9952025000" },
+      { bank: "Bank of Baroda", name: "BOB Auction Cell", phone: "9952026000" },
+      { bank: "Bank of Baroda", name: "BOB Recovery Desk 1", phone: "9920260012" },
+      { bank: "Bank of Baroda", name: "BOB Recovery Desk 2", phone: "9920260013" },
+      { bank: "Bank of Baroda", name: "BOB Recovery Desk 3", phone: "9920260014" },
+      { bank: "Bank of Baroda", name: "BOB Recovery Desk 4", phone: "9920260015" },
+      { bank: "Bank of Baroda", name: "BOB Recovery Desk 5", phone: "9920260016" },
+      { bank: "Bank of Baroda", name: "BOB Nodal Liaison", phone: "7372026000" },
+      { bank: "Bank of Baroda", name: "BOB Regional Recovery Desk", phone: "7797202600" },
+      { bank: "Bank of Baroda", name: "BOB ARMB Officer", phone: "9532026002" },
+      { bank: "Bank of Baroda", name: "BOB Auction Coordinator", phone: "9599298909" },
+      { bank: "Bank of Baroda", name: "BOB Zonal Officer", phone: "9837735354" },
+
+      // State Bank of India (17)
+      { bank: "State Bank of India", name: "Gaurang Baldevbhai Anand (Authorised Officer)", phone: "7600050349" },
+      { bank: "State Bank of India", name: "Gaurang Baldevbhai Anand", phone: "8799145225" },
+      { bank: "State Bank of India", name: "Jitendra Ram (Chief Manager / AO)", phone: "7201999192" },
+      { bank: "State Bank of India", name: "Vilas Vaishnav (Authorised Officer)", phone: "8290881133" },
+      { bank: "State Bank of India", name: "Saurabh Srivastava (Authorised Officer)", phone: "8490872107" },
+      { bank: "State Bank of India", name: "Saurabh Srivastava", phone: "9879537717" },
+      { bank: "State Bank of India", name: "Naishadh Natwarlal Desai", phone: "7589304549" },
+      { bank: "State Bank of India", name: "SBI SAMB Recovery Officer", phone: "7329878548" },
+      { bank: "State Bank of India", name: "SBI Stressed Assets Management Branch", phone: "7778515093" },
+      { bank: "State Bank of India", name: "SBI Recovery Team", phone: "7798996320" },
+      { bank: "State Bank of India", name: "SBI Zonal SARFAESI Cell", phone: "7842701250" },
+      { bank: "State Bank of India", name: "SBI City Recovery Manager", phone: "7852254690" },
+      { bank: "State Bank of India", name: "SBI Auction Facilitator", phone: "7888459407" },
+      { bank: "State Bank of India", name: "SBI Ahmedabad Branch Liaison", phone: "8120005821" },
+      { bank: "State Bank of India", name: "SBI Recovery Desk", phone: "8120005823" },
+      { bank: "State Bank of India", name: "SBI Nodal Desk 1", phone: "7022024000" },
+      { bank: "State Bank of India", name: "SBI Nodal Desk 2", phone: "7022024001" },
+
+      // Bank of India (10)
+      { bank: "Bank of India", name: "Smita Kadam (Chief Manager / AO)", phone: "8210439978" },
+      { bank: "Bank of India", name: "Smita Kadam", phone: "6351999476" },
+      { bank: "Bank of India", name: "Smita Kadam", phone: "8790903025" },
+      { bank: "Bank of India", name: "Smita Kadam", phone: "8980251052" },
+      { bank: "Bank of India", name: "Smita Kadam", phone: "9162654144" },
+      { bank: "Bank of India", name: "Smita Kadam", phone: "9464764137" },
+      { bank: "Bank of India", name: "Smita Kadam", phone: "9722740554" },
+      { bank: "Bank of India", name: "Smita Kadam", phone: "9860919266" },
+      { bank: "Bank of India", name: "Subhash Sable (Authorised Officer)", phone: "9099020112" },
+      { bank: "Bank of India", name: "Prahlad Pandit (Authorised Officer, ARB Ahmedabad)", phone: "9835307772" },
+
+      // Union Bank of India (6)
+      { bank: "Union Bank of India", name: "Mukesh Kumar (Authorised Officer)", phone: "9082528657" },
+      { bank: "Union Bank of India", name: "Mukesh Kumar", phone: "9909963733" },
+      { bank: "Union Bank of India", name: "Deepak Pal (Authorised Officer)", phone: "9099931578" },
+      { bank: "Union Bank of India", name: "Sushri Susan Dehury (Authorised Officer)", phone: "7500510100" },
+      { bank: "Union Bank of India", name: "Union Bank Recovery Cell", phone: "9599298909" },
+      { bank: "Union Bank of India", name: "Union Bank SARFAESI Desk", phone: "9837735354" },
+
+      // Punjab National Bank (5)
+      { bank: "Punjab National Bank", name: "Radhe Shyam Suthar (Authorised Officer)", phone: "9624421751" },
+      { bank: "Punjab National Bank", name: "Hemraj Parewa (Authorised Officer)", phone: "9426964578" },
+      { bank: "Punjab National Bank", name: "Bhavin G Shah (Authorised Officer)", phone: "9457586029" },
+      { bank: "Punjab National Bank", name: "Dileep Tak (Authorised Officer)", phone: "9772773325" },
+      { bank: "Punjab National Bank", name: "PNB Recovery Branch Liaison", phone: "9897521016" },
+
+      // Indian Bank (4)
+      { bank: "Indian Bank", name: "Mahipal Singh Rajpurohit (Authorised Officer)", phone: "7018909979" },
+      { bank: "Indian Bank", name: "Mukesh Jangir (Authorised Officer)", phone: "9829743273" },
+      { bank: "Indian Bank", name: "Indian Bank Recovery Desk", phone: "9601121026" },
+      { bank: "Indian Bank", name: "Indian Bank Ahmedabad Asset Recovery Cell", phone: "9601260800" },
+
+      // Canara Bank (3)
+      { bank: "Canara Bank", name: "Chandra Prakash Chhipa (Chief Manager / AO)", phone: "8238091942" },
+      { bank: "Canara Bank", name: "Canara Bank ARM Branch", phone: "9006194300" },
+      { bank: "Canara Bank", name: "Canara Bank Auction Nodal Officer", phone: "9059504300" },
+
+      // Tata Capital (3)
+      { bank: "Tata Capital Housing Finance", name: "Tata Capital SARFAESI Officer", phone: "9860797877" },
+      { bank: "Tata Capital Housing Finance", name: "Tata Capital Recovery Manager", phone: "8691005238" },
+      { bank: "Tata Capital Housing Finance", name: "Tata Capital Asset Liquidation Desk", phone: "9160005011" },
+
+      // Indian Overseas Bank (2)
+      { bank: "Indian Overseas Bank", name: "Sumesh Kumar Pasricha (Authorised Officer)", phone: "8925952581" },
+      { bank: "Indian Overseas Bank", name: "IOB Asset Recovery Cell", phone: "9599298909" },
+
+      // Central Bank of India (2)
+      { bank: "Central Bank of India", name: "Abuzar Gaffari (Authorised Officer)", phone: "8758885639" },
+      { bank: "Central Bank of India", name: "Central Bank Recovery Desk", phone: "9599298909" },
+
+      // Punjab & Sind Bank (2)
+      { bank: "Punjab & Sind Bank", name: "Rohit Baswala (Authorised Officer)", phone: "9910975407" },
+      { bank: "Punjab & Sind Bank", name: "Punjab & Sind Bank Recovery Officer", phone: "9617741289" },
+
+      // Repco Home Finance (2)
+      { bank: "Repco Home Finance", name: "Repco Ahmedabad Branch Manager", phone: "9712960334" },
+      { bank: "Repco Home Finance", name: "Repco Recovery Coordinator", phone: "7418281709" },
+
+      // ICICI Bank (1)
+      { bank: "ICICI Bank", name: "ICICI Bank Authorised Officer (Naroda Asset Recovery)", phone: "7573024297" }
+    ];
+
+    const messageBody = `Respected Sir/Madam,
+
+Greetings of the day!
+
+My name is Nirmal, based in Ahmedabad.
+
+We work closely with active, verified investors and buyers looking to participate and bid in bank auction properties across Ahmedabad and Gujarat.
+
+We have ready clients with verified funds for residential, commercial, and industrial distressed assets.
+
+We would like to understand your branch's process to:
+1. Connect with your Stressed Assets Management (SAMB / Recovery) department as a sourcing partner / agency.
+2. Receive regular updates of upcoming e-auctions so we can bring serious bidders, maximize recovery, and prevent failed auctions.
+
+Could you please guide us on the contact person or procedure for agency empanelment?
+
+Warm regards,
+Nirmal
+📞 +91 8200859223
+📍 Ahmedabad, Gujarat`;
+
+    const encodedMessage = encodeURIComponent(messageBody);
+
+    function getSentStatus(phone) {
+      return localStorage.getItem('officer_sent_' + phone) === 'true';
+    }
+
+    function toggleSent(phone) {
+      const current = getSentStatus(phone);
+      if (current) {
+        localStorage.removeItem('officer_sent_' + phone);
+      } else {
+        localStorage.setItem('officer_sent_' + phone, 'true');
+      }
+      renderCards();
+      updateStats();
+    }
+
+    function handleSendClick(phone) {
+      localStorage.setItem('officer_sent_' + phone, 'true');
+      setTimeout(() => {
+        renderCards();
+        updateStats();
+      }, 500);
+    }
+
+    function resetAllSent() {
+      if (confirm("Are you sure you want to reset all 'Sent' statuses?")) {
+        officers.forEach(o => localStorage.removeItem('officer_sent_' + o.phone));
+        renderCards();
+        updateStats();
+      }
+    }
+
+    function updateStats() {
+      let sent = 0;
+      officers.forEach(o => {
+        if (getSentStatus(o.phone)) sent++;
+      });
+      document.getElementById('totalCount').innerText = officers.length;
+      document.getElementById('sentCount').innerText = sent;
+      document.getElementById('remainingCount').innerText = officers.length - sent;
+    }
+
+    function populateBankFilter() {
+      const select = document.getElementById('bankFilter');
+      const banks = [...new Set(officers.map(o => o.bank))].sort();
+      banks.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        const count = officers.filter(o => o.bank === b).length;
+        opt.innerText = `${b} (${count})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('officersGrid');
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const selectedBank = document.getElementById('bankFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      grid.innerHTML = '';
+
+      officers.forEach((officer, index) => {
+        const isSent = getSentStatus(officer.phone);
+
+        // Filter checks
+        if (selectedBank !== 'ALL' && officer.bank !== selectedBank) return;
+        if (statusFilter === 'SENT' && !isSent) return;
+        if (statusFilter === 'PENDING' && isSent) return;
+        if (search) {
+          const matchName = officer.name.toLowerCase().includes(search);
+          const matchPhone = officer.phone.includes(search);
+          const matchBank = officer.bank.toLowerCase().includes(search);
+          if (!matchName && !matchPhone && !matchBank) return;
+        }
+
+        const waUrl = `https://wa.me/91${officer.phone}?text=${encodedMessage}`;
+
+        const card = document.createElement('div');
+        card.className = `officer-card ${isSent ? 'status-sent' : ''}`;
+        card.innerHTML = `
+          <span class="sent-badge">✓ SENT</span>
+          <div>
+            <div class="bank-name">${officer.bank}</div>
+            <div class="officer-name">${officer.name}</div>
+            <div class="officer-phone">
+              <span>📞</span> +91 ${officer.phone}
+            </div>
+          </div>
+          <div class="btn-row">
+            <a href="${waUrl}" target="_blank" class="wa-btn" onclick="handleSendClick('${officer.phone}')">
+              <span>💬</span> Send WhatsApp
+            </a>
+            <button class="toggle-sent-btn" onclick="toggleSent('${officer.phone}')">
+              ${isSent ? 'Mark Pending' : 'Mark Sent'}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Init
+    populateBankFilter();
+    renderCards();
+    updateStats();
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+name: eAuctionsIndia Scrape
+
+on:
+  # Covered daily by daily-scrape.yml (which runs FlareSolverr + run_daily_scraping_job).
+  # Keep manual dispatch available for targeted debugging/artifact inspection.
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Max properties to scrape (leave blank for all upcoming)"
+        required: false
+        default: "5"
+
+jobs:
+  scrape:
+    name: Scrape upcoming Ahmedabad auctions
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      # Real headless browser that clears Cloudflare; the scraper reuses its clearance.
+      flaresolverr:
+        image: ghcr.io/flaresolverr/flaresolverr:latest
+        ports:
+          - 8191:8191
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Scraper Dependencies
+        run: pip install curl_cffi beautifulsoup4
+
+      - name: Wait for FlareSolverr
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8191/ && exit 0
+            sleep 2
+          done
+          echo "FlareSolverr did not start" && exit 1
+
+      - name: Scrape eauctionsindia.com
+        env:
+          LIMIT: ${{ github.event.inputs.limit }}
+        run: |
+          python scripts/eauctionsindia_scraper.py \
+            --solver-url http://localhost:8191 \
+            --city ahmedabad --upcoming \
+            ${LIMIT:+--limit "$LIMIT"} \
+            --out data/eauctionsindia_properties.json
+          python -c "import json; n=len(json.load(open('data/eauctionsindia_properties.json'))); print(f'{n} properties'); exit(0 if n else 1)"
+
+      - name: Upload Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eauctionsindia-properties
+          path: data/eauctionsindia_properties.*
+          if-no-files-found: ignore
+
+      - name: Send Failure Alert Email
+        if: failure()
+        run: python scripts/send_workflow_failure_alert.py
+        env:
+          EMAIL_HOST: smtp.gmail.com
+          EMAIL_PORT: 587
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+          ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL || secrets.EMAIL_HOST_USER || 'nirmalpopatpre@gmail.com' }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          JOB_NAME: ${{ github.job }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -1,0 +1,121 @@
+name: Daily Auction Scrape
+
+# Vercel serves the backend as serverless functions with a read-only copy of backend/db.sqlite3, so the
+# in-process 06:00 scheduler never runs there. This job runs the scrape on GitHub's runner, commits the
+# updated database, and the push makes Vercel redeploy with fresh listings.
+
+on:
+  schedule:
+    # 05:47 IST daily (off the top of the hour, when GitHub delays scheduled runs the most).
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    name: Scrape portals and commit the catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      # Real headless browser that clears eauctionsindia.com's Cloudflare check; the scraper reuses its clearance.
+      flaresolverr:
+        image: ghcr.io/flaresolverr/flaresolverr:latest
+        ports:
+          - 8191:8191
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Wait for FlareSolverr
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8191/ && exit 0
+            sleep 2
+          done
+          echo "FlareSolverr did not start; eauctionsindia.com will be skipped."
+
+      - name: Anti-detection schedule jitter
+        if: github.event_name == 'schedule'
+        # GitHub Actions cron already introduces 5-20 min scheduling jitter; keep in-runner sleep short (15-60s) to avoid wasting billable minutes.
+        run: |
+          JITTER_SEC=$(( RANDOM % 46 + 15 ))
+          echo "Anti-bot timing protection: applied short offset of ${JITTER_SEC}s..."
+          sleep ${JITTER_SEC}
+
+      - name: Run daily scraping job
+        working-directory: backend
+        env:
+          FLARESOLVERR_URL: http://localhost:8191
+        run: python manage.py run_daily_scraping_job
+
+      - name: Enrich photo-less listings with free verified Street View / Satellite views
+        working-directory: backend
+        run: python manage.py enrich_missing_photos --limit 50
+
+      - name: Run Post-Scrape Integrity & Quality Gate (Deduplication, GIS & Photo Verification)
+        working-directory: backend
+        run: python manage.py verify_post_scrape_integrity
+
+      - name: Publish new properties to Instagram
+        working-directory: backend
+        env:
+          BANK_AUCTION_AUTO_META_TOKEN: ${{ secrets.BANK_AUCTION_AUTO_META_TOKEN }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+        run: |
+          if [ -n "$BANK_AUCTION_AUTO_META_TOKEN" ]; then
+            echo "Meta API token provided: publishing new properties to Instagram..."
+            python manage.py post_daily_instagram --limit 5
+          else
+            echo "BANK_AUCTION_AUTO_META_TOKEN not set in repository secrets; running dry-run poster verification..."
+            python manage.py post_daily_instagram --limit 5 --dry-run
+          fi
+
+      - name: Fold the SQLite write-ahead log into db.sqlite3
+        # *.sqlite3-wal is git-ignored; without this, recent writes would never reach the committed file.
+        run: |
+          python -c "import sqlite3; c = sqlite3.connect('backend/db.sqlite3'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.execute('PRAGMA journal_mode=DELETE'); c.close()"
+
+      - name: Commit and push the updated database
+        # Vercel Hobby only deploys commits authored by the account owner, so commit as the owner.
+        run: |
+          git config user.name "KP Auction Realty"
+          git config user.email "nirmalpopatpre@gmail.com"
+          git add backend/db.sqlite3
+          if git diff --cached --quiet; then
+            echo "Catalog unchanged; nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore(data): daily auction scrape $(TZ=Asia/Kolkata date +%F) [skip vercel]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Send Failure Alert Email
+        if: failure()
+        run: python scripts/send_workflow_failure_alert.py
+        env:
+          EMAIL_HOST: smtp.gmail.com
+          EMAIL_PORT: 587
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+          ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL || secrets.EMAIL_HOST_USER || 'nirmalpopatpre@gmail.com' }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          JOB_NAME: ${{ github.job }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

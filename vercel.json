@@ -1,0 +1,122 @@
+{
+  "version": 2,
+  "git": {
+    "deploymentEnabled": false
+  },
+  "builds": [
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python",
+      "config": {
+        "maxLambdaSize": "15mb",
+        "runtime": "python3.11"
+      }
+    },
+    {
+      "src": "frontend/public/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "api/index.py"
+    },
+    {
+      "src": "/admin/(.*)",
+      "dest": "api/index.py"
+    },
+    {
+      "src": "/admin-portal/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/property-auctions/ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/bank-auctions/ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/locations/gujarat/ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/bank-auctions/sbi-ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/bank-auctions/bob-ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/bank-auctions/commercial-ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/bank-auctions/residential-ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/bank-auctions/pnb-ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/bank-auctions/hdfc-ahmedabad/?",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/kp_logo.png",
+      "dest": "frontend/public/kp_logo.png"
+    },
+    {
+      "src": "/api_client.js",
+      "dest": "frontend/public/api_client.js"
+    },
+    {
+      "src": "/kp_shield.js",
+      "dest": "frontend/public/kp_shield.js"
+    },
+    {
+      "src": "/manifest.json",
+      "dest": "frontend/public/manifest.json"
+    },
+    {
+      "src": "/sitemap.xml",
+      "dest": "frontend/public/sitemap.xml"
+    },
+    {
+      "src": "/robots.txt",
+      "dest": "frontend/public/robots.txt"
+    },
+    {
+      "src": "/google708e980870698883.html",
+      "dest": "frontend/public/google708e980870698883.html"
+    },
+    {
+      "src": "/llms.txt",
+      "dest": "frontend/public/llms.txt"
+    },
+    {
+      "src": "/llms-full.txt",
+      "dest": "frontend/public/llms-full.txt"
+    },
+    {
+      "src": "/officer_outreach.html",
+      "dest": "frontend/public/officer_outreach.html"
+    },
+    {
+      "src": "/schemes/(.*)",
+      "dest": "frontend/public/schemes/$1"
+    },
+    {
+      "src": "/$",
+      "dest": "frontend/public/index.html"
+    },
+    {
+      "src": "/((?!_vercel/).*)",
+      "dest": "frontend/public/$1"
+    }
+  ]
+}
